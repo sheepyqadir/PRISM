@@ -3,4 +3,7 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 *.csv
-eventlogs/
+eventlogs/*
+!eventlogs/.gitkeep
+generator/real_life_logs/*
+!generator/real_life_logs/.gitkeep

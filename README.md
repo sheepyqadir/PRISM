@@ -20,18 +20,47 @@ pip install -r requirements.txt
 
 ```text
 PRISM/
-├── main.py                  # Entry point supporting eval (.json/.json.gz) and test (.xes) modes
-├── dataset.py               # Unlabeled XES event log loader for test mode
+├── main.py                              # Entry point supporting eval (.json/.json.gz) and test (.xes) modes
+├── dataset.py                           # Unlabeled XES event log loader for test mode
 ├── model/
-│   ├── prism_net.py         # DecayAssociativeStateBlock, chunked SSD scan, and PRISMNet
-│   └── prism.py             # Empirical DFG priors, EMA-MAD training, PSRA, and TailSig
+│   ├── prism_net.py                     # DecayAssociativeStateBlock, chunked SSD scan, and PRISMNet
+│   └── prism.py                         # Empirical DFG priors, EMA-MAD training, PSRA, and TailSig
 ├── utils/
-│   ├── dataset_eval.py      # Labeled JSON/JSON.GZ loader for benchmark evaluation
-│   ├── anomaly.py           # Label-to-target matrix conversion across anomaly types
-│   └── eval.py              # Best-F1 and AUPR metrics
+│   ├── dataset_eval.py                  # Labeled JSON/JSON.GZ loader for benchmark evaluation
+│   ├── anomaly.py                       # Label-to-target matrix conversion across anomaly types
+│   └── eval.py                          # Best-F1 and AUPR metrics
+├── processmining/
+│   ├── event.py                         # Event container
+│   ├── case.py                          # Case trace container
+│   └── log.py                           # XES/JSON event log parser and serializer
+├── generator/
+│   ├── gen_anomalous_real_life_log.py   # Anomaly injection script for real-life XES logs
+│   ├── gen_anomalous_eventlog_syn.py    # Synthetic benchmark log generator from PLG2 models
+│   ├── generation/                      # Anomaly types and stochastic log generation utilities
+│   ├── process_models/                  # 8 PLG2 synthetic process models (.plg)
+│   └── real_life_logs/                  # Place raw real-life .xes / .xes.gz logs here
+├── eventlogs/                           # Output benchmark logs (.json.gz) for --mode eval
 └── tests/
-    └── test_zero_leakage.py # Zero-leakage, chunked-SSD equivalence, and padding-invariance checks
+    └── test_zero_leakage.py             # Zero-leakage, chunked-SSD equivalence, and padding-invariance checks
 ```
+
+## Dataset Preparation & Anomaly Injection
+
+Benchmark logs used by `--mode eval` are stored as `.json.gz` files in `eventlogs/`. The `generator/` and `processmining/` modules follow the BINet / GAMA benchmark generation protocol.
+
+1. **Synthetic logs** (8 models already provided in `generator/process_models/`):
+
+```bash
+python generator/gen_anomalous_eventlog_syn.py
+```
+
+2. **Real-life logs**: Download the public real-life `.xes` / `.xes.gz` event logs from 4TU.ResearchData into `generator/real_life_logs/`, then inject anomalies (`AP = 0.05` to `0.45`):
+
+```bash
+python generator/gen_anomalous_real_life_log.py
+```
+
+Pass `--one_type` to either script to generate single-anomaly-type evaluation logs instead of mixed anomalies.
 
 ## Usage
 
@@ -43,16 +72,16 @@ python tests/test_zero_leakage.py
 
 ### 2. Evaluation Mode (`eval`)
 
-Run on a directory of `.json.gz` event logs or a single benchmark file:
+Run on `eventlogs/` or a single benchmark file:
 
 ```bash
-python main.py --mode eval --eventlog_dir path/to/eventlogs
-python main.py --mode eval --eventlog_dir path/to/eventlogs --log Receipt-0.10.json.gz
+python main.py --mode eval --eventlog_dir eventlogs
+python main.py --mode eval --eventlog_dir eventlogs --log Receipt-0.10.json.gz
 ```
 
 ### 3. Test Mode (`test`)
 
-Detect anomalies on an unlabeled `.xes` event log using the fixed `TailSig` threshold (`0.98` by default):
+Detect anomalies directly on an unlabeled `.xes` event log using the fixed `TailSig` threshold (`0.98` by default):
 
 ```bash
 python main.py --mode test --xes_path BPIC20_PrepaidTravelCost.xes --attr_keys concept:name org:resource org:role --threshold 0.98
